@@ -1,0 +1,265 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Company {
+  id             String        @id @default(cuid())
+  name           String
+  website        String?
+  domain         String?       @unique
+  contactName    String?
+  contactEmail   String?
+  emailSummary   String?
+  stage          String        @default("INBOX")
+  notes          String?
+  founderName    String?
+  founderContact String?
+  valuation      Float?
+  dealSize       Float?
+  roundSize      Float?
+  roundName      String?
+  pitchDeckUrl   String?
+  dataRoomUrl    String?
+  dealOwner      String?
+  oneLiner       String?
+  sector         String?
+  investmentStage String?
+  rejectedAt     DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  emailThreads   EmailThread[]
+  portfolio      Portfolio?
+  tasks          DealTask[]
+}
+
+model DealTask {
+  id        String   @id @default(cuid())
+  companyId String
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  title     String
+  dueDate   DateTime?
+  completed Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model EmailThread {
+  id         String   @id @default(cuid())
+  gmailId    String   @unique
+  subject    String
+  snippet    String?
+  receivedAt DateTime
+  companyId  String
+  company    Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+}
+
+model Portfolio {
+  id                  String    @id @default(cuid())
+  companyId           String    @unique
+  company             Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  fund                String?
+  investedAt          DateTime
+  investmentAmount    Float?
+  roundName           String?
+  roundSize           Float?
+  entryValuation      Float?
+  ownershipPct        Float?
+  shareType           String?
+  currentValuation    Float?
+  moic                Float?
+  notes               String?
+  lastFundingRound    String?
+  lastFundingAmount   Float?
+  lastFundingDate     DateTime?
+  lastFundingValuation Float?
+  leadInvestor        String?
+  fundingSyncedAt     DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+}
+
+model PodcastGuest {
+  id        String   @id @default(cuid())
+  name      String
+  title     String?
+  company   String?
+  website   String?
+  domain    String?
+  email     String?
+  topic     String?
+  notes     String?
+  stage     String   @default("PROSPECTIVE")
+  podcast   String   @default("20VC")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model PodcastSchedule {
+  id           String      @id @default(cuid())
+  title        String
+  date         DateTime
+  time         String?
+  guestName    String?
+  type         String      @default("SHOOT")
+  notes        String?
+  assignedToId String?
+  assignedTo   TeamMember? @relation(fields: [assignedToId], references: [id], onDelete: SetNull)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+}
+
+model TeamMember {
+  id              String              @id @default(cuid())
+  name            String
+  email           String              @unique
+  initials        String
+  role            String?
+  team            String              @default("Investment Team")
+  calendarUrl     String?
+  calendarSource  String?
+  calendarSyncedAt DateTime?
+  assignedTasks   Task[]              @relation("TaskAssignee")
+  createdTasks    Task[]              @relation("TaskCreator")
+  notifications   Notification[]
+  scheduleEvents  PodcastSchedule[]
+  eaTickets       EATicket[]          @relation("TicketRequester")
+  calendarEvents  EACalendarEvent[]   @relation("CalendarEventCreator")
+  meetings        Meeting[]           @relation("MeetingCreator")
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+}
+
+model Task {
+  id           String      @id @default(cuid())
+  title        String
+  description  String?
+  assignedToId String
+  assignedTo   TeamMember  @relation("TaskAssignee", fields: [assignedToId], references: [id], onDelete: Cascade)
+  createdById  String
+  createdBy    TeamMember  @relation("TaskCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  type         String      @default("GENERAL")
+  relatedId    String?
+  dueDate      DateTime?
+  completed    Boolean     @default(false)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+}
+
+model Notification {
+  id        String     @id @default(cuid())
+  userId    String
+  user      TeamMember @relation(fields: [userId], references: [id], onDelete: Cascade)
+  message   String
+  taskId    String?
+  read      Boolean    @default(false)
+  createdAt DateTime   @default(now())
+}
+
+model NewsArticle {
+  id                String   @id @default(cuid())
+  title             String
+  url               String   @unique
+  source            String?
+  publishedAt       DateTime?
+  snippet           String?
+  companyName       String?
+  category          String   @default("PORTFOLIO")
+  saved             Boolean  @default(false)
+  roundAnnouncement Boolean  @default(false)
+  roundDetails      String?
+  createdAt         DateTime @default(now())
+}
+
+model EATicket {
+  id          String      @id @default(cuid())
+  title       String
+  description String?
+  eventName   String?
+  eventDate   DateTime?
+  eventTime   String?
+  eventLocation String?
+  status      String      @default("OPEN")
+  priority    String      @default("NORMAL")
+  requestedById String
+  requestedBy TeamMember  @relation("TicketRequester", fields: [requestedById], references: [id], onDelete: Cascade)
+  completedAt DateTime?
+  calendarEventId String?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+model EACalendarEvent {
+  id          String   @id @default(cuid())
+  title       String
+  date        DateTime
+  time        String?
+  endTime     String?
+  location    String?
+  description String?
+  type        String   @default("EVENT")
+  source      String   @default("MANUAL")
+  externalId  String?
+  createdById String?
+  createdBy   TeamMember? @relation("CalendarEventCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Meeting {
+  id            String   @id @default(cuid())
+  title         String
+  personName    String
+  personTitle   String?
+  personCompany String?
+  personLinkedIn String?
+  attendees     String?
+  date          DateTime
+  time          String?
+  location      String?
+  source        String   @default("MANUAL")
+  calendarId    String?
+  notes         String?
+  prepBrief     String?
+  prepGeneratedAt DateTime?
+  createdById   String?
+  createdBy     TeamMember? @relation("MeetingCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model TeamMessage {
+  id        String   @id @default(cuid())
+  team      String
+  authorId  String
+  authorName String
+  authorInitials String
+  content   String
+  createdAt DateTime @default(now())
+}
+
+model QuarterlyTarget {
+  id          String   @id @default(cuid())
+  title       String
+  target      Float
+  current     Float    @default(0)
+  unit        String   @default("")
+  quarter     String
+  team        String   @default("All")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Settings {
+  id              String   @id @default("default")
+  crunchbaseKey   String?
+  anthropicKey    String?
+  calendarUrl     String?
+  autoSync        Boolean  @default(false)
+  lastSyncAt      DateTime?
+  updatedAt       DateTime @updatedAt
+}
